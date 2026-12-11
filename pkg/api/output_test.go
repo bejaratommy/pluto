@@ -523,3 +523,36 @@ func TestGetReturnCode(t *testing.T) {
 		})
 	}
 }
+
+func TestDeprecationExemption(t *testing.T) {
+	version := &Version{
+		Name: "policy/v1beta1", Kind: "PodDisruptionBudget", Component: "k8s",
+		DeprecatedIn: "v1.21.0", RemovedIn: "v1.25.0", ReplacementAvailableIn: "v1.21.0",
+	}
+	output := &Output{Name: "controller", Namespace: "vendor", APIVersion: version}
+	instance := Instance{
+		Outputs:               []*Output{output},
+		DeprecationExemptions: []string{"policy/v1beta1:PodDisruptionBudget:vendor:controller"},
+		TargetVersions:        map[string]string{"k8s": "v1.22.0"},
+	}
+	if got := instance.GetReturnCode(); got != 0 {
+		t.Errorf("exempt finding: got exit code %d, want 0", got)
+	}
+
+	output.Namespace = "first-party"
+	if got := instance.GetReturnCode(); got != 2 {
+		t.Errorf("unmatched namespace: got exit code %d, want 2", got)
+	}
+
+	output.Namespace = "vendor"
+	instance.TargetVersions["k8s"] = "v1.25.0"
+	if got := instance.GetReturnCode(); got != 3 {
+		t.Errorf("removed API: got exit code %d, want 3", got)
+	}
+
+	instance.TargetVersions["k8s"] = "v1.22.0"
+	version.ReplacementAvailableIn = "v1.24.0"
+	if got := instance.GetReturnCode(); got != 4 {
+		t.Errorf("unavailable replacement: got exit code %d, want 4", got)
+	}
+}

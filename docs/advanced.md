@@ -137,6 +137,16 @@ If you wish to bypass the generation of exit codes 2 and 3, you may do so with t
 --ignore-unavailable-replacements  Ignore the default behavior to exit 4 if deprecated but unavailable apiVersions are found.
 ```
 
+Use `--exempt-deprecation apiVersion:kind:namespace:name` to keep a specific finding
+from triggering exit code 2 while it is still reported. Use the values from the
+finding, leaving the namespace field empty when the finding has no namespace.
+Repeat the flag for multiple findings. Exit codes 3 and 4 still apply.
+
+```shell
+pluto detect-files --target-versions k8s=v1.22.0 \
+  --exempt-deprecation policy/v1beta1:PodDisruptionBudget:vendor:controller
+```
+
 ## Target Versions
 
 Pluto was originally designed with deprecations related to Kubernetes v1.16.0. As more deprecations are introduced, we will try to keep it updated. Community contributions are welcome in this area.
@@ -215,6 +225,7 @@ All environment variables are prefixed with `PLUTO` and use `_` instead of `-`.
 
 | Flag                  | ENV variable              |
 | --------------------- | ------------------------- |
+| --exempt-deprecation | PLUTO_EXEMPT_DEPRECATION |
 | --ignore-deprecations | PLUTO_IGNORE_DEPRECATIONS |
 | --ignore-removals     | PLUTO_IGNORE_REMOVALS     |
 | --target-versions     | PLUTO_TARGET_VERSIONS     |
