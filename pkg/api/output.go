@@ -19,7 +19,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/olekukonko/tablewriter"
@@ -56,6 +58,7 @@ type Output struct {
 // Instance is an instance of the API. This holds configuration for a "run" of Pluto
 type Instance struct {
 	Outputs                       []*Output         `json:"items,omitempty" yaml:"items,omitempty"`
+	DeprecationExemptions         []string          `json:"-" yaml:"-"`
 	IgnoreDeprecations            bool              `json:"-" yaml:"-"`
 	IgnoreRemovals                bool              `json:"-" yaml:"-"`
 	IgnoreUnavailableReplacements bool              `json:"-" yaml:"-"`
@@ -321,7 +324,9 @@ func (instance *Instance) GetReturnCode() int {
 			removals = removals + 1
 		}
 		if output.APIVersion.isDeprecatedIn(instance.TargetVersions) {
-			if output.APIVersion.isReplacementAvailableIn(instance.TargetVersions) || !instance.IgnoreUnavailableReplacements {
+			key := strings.Join([]string{output.APIVersion.Name, output.APIVersion.Kind, output.Namespace, output.Name}, ":")
+			if !slices.Contains(instance.DeprecationExemptions, key) &&
+				(output.APIVersion.isReplacementAvailableIn(instance.TargetVersions) || !instance.IgnoreUnavailableReplacements) {
 				deprecations = deprecations + 1
 			}
 		}

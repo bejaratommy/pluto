@@ -55,6 +55,7 @@ var (
 	directory                     string
 	outputFormat                  string
 	ignoreDeprecations            bool
+	deprecationExemptions         []string
 	ignoreRemovals                bool
 	ignoreUnavailableReplacements bool
 	namespace                     string
@@ -85,6 +86,7 @@ var outputOptions = []string{
 
 func init() {
 	rootCmd.PersistentFlags().BoolVar(&ignoreDeprecations, "ignore-deprecations", false, "Ignore the default behavior to exit 2 if deprecated apiVersions are found.")
+	rootCmd.PersistentFlags().StringArrayVar(&deprecationExemptions, "exempt-deprecation", nil, "Ignore deprecation exit status for a finding identified by apiVersion:kind:namespace:name. Repeat to exempt multiple findings.")
 	rootCmd.PersistentFlags().BoolVar(&ignoreRemovals, "ignore-removals", false, "Ignore the default behavior to exit 3 if removed apiVersions are found.")
 	rootCmd.PersistentFlags().BoolVar(&ignoreUnavailableReplacements, "ignore-unavailable-replacements", false, "Ignore the default behavior to exit 4 if deprecated but unavailable apiVersions are found.")
 	rootCmd.PersistentFlags().BoolVarP(&onlyShowRemoved, "only-show-removed", "r", false, "Only display the apiVersions that have been removed in the target version.")
@@ -172,6 +174,13 @@ var rootCmd = &cobra.Command{
 		err := initializeConfig(cmd)
 		if err != nil {
 			return err
+		}
+
+		for _, exemption := range deprecationExemptions {
+			fields := strings.Split(exemption, ":")
+			if len(fields) != 4 || fields[0] == "" || fields[1] == "" || fields[3] == "" {
+				return fmt.Errorf("invalid --exempt-deprecation %q: expected apiVersion:kind:namespace:name", exemption)
+			}
 		}
 
 		//verify output option
@@ -282,6 +291,7 @@ var rootCmd = &cobra.Command{
 			OutputFormat:                  outputFormat,
 			CustomColumns:                 customColumns,
 			IgnoreDeprecations:            ignoreDeprecations,
+			DeprecationExemptions:         deprecationExemptions,
 			IgnoreRemovals:                ignoreRemovals,
 			IgnoreUnavailableReplacements: ignoreUnavailableReplacements,
 			OnlyShowRemoved:               onlyShowRemoved,
